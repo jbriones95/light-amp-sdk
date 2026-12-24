@@ -24,6 +24,8 @@ data class LightToolMetadata(
     val serverPackage: String,
     val orientation: String? = null,
     val largeHeap: Boolean = false,
+    /** Light Car app category for the `light-car` capability: MEDIA, NAVIGATION or OTHER. */
+    val lightCarKind: String? = null,
 ) {
     companion object {
         const val FILE_NAME: String = "lighttool.toml"
@@ -54,16 +56,18 @@ data class LightToolMetadata(
             val tool = parsed.getTable("tool")
                 ?: throw LightToolMetadataException("$FILE_NAME is missing the [tool] table")
 
+            val capabilities = validateCapabilities(tool.tomlStringList("capabilities"))
             return LightToolMetadata(
                 toolId = validateToolId(tool.tomlString("id")),
                 label = validateLabel(tool.tomlString("label")),
                 versionCode = validateVersionCode(tool.tomlLong("versionCode")),
                 versionName = validateVersionName(tool.tomlString("versionName")),
                 permissions = validatePermissions(tool.tomlStringList("permissions")),
-                capabilities = validateCapabilities(tool.tomlStringList("capabilities")),
+                capabilities = capabilities,
                 serverPackage = validateServerPackage(tool.tomlString("serverPackage"), allowAltServerPackage),
                 orientation = validateOrientation(tool.tomlString("orientation")),
                 largeHeap = validateLargeHeap(tool.tomlBoolean(LightToolPolicy.LARGE_HEAP)),
+                lightCarKind = validateLightCarKind(tool.tomlString("lightCarKind"), capabilities),
             )
         }
 
@@ -130,6 +134,15 @@ data class LightToolMetadata(
 
         /** Absent = false; a non-boolean value is rejected by [tomlBoolean]. */
         private fun validateLargeHeap(value: Boolean?): Boolean = value ?: false
+
+        private fun validateLightCarKind(value: String?, capabilities: List<String>): String? {
+            if (LightToolPolicy.LIGHT_CAR !in capabilities) return null
+            val v = value?.uppercase() ?: LightToolPolicy.KIND_OTHER
+            require(v in setOf(LightToolPolicy.KIND_MEDIA, LightToolPolicy.KIND_NAVIGATION, LightToolPolicy.KIND_OTHER)) {
+                "lightCarKind must be MEDIA, NAVIGATION or OTHER; got '$value'"
+            }
+            return v
+        }
 
         private fun validatePermissions(values: List<String>?): List<String> {
             val list = values ?: emptyList()
@@ -224,9 +237,19 @@ object LightToolPolicy {
     const val CLEARTEXT_HTTP: String = "cleartext-http"
     /** Scheduled alerts that wake the device and bring the tool forward. */
     const val ALERTS: String = "alerts"
+    /**
+     * Exports a `LightCarAppService` bound-service endpoint so Light Car can
+     * show the tool on a projected Android Auto screen. Use `lightCarKind` to
+     * declare MEDIA, NAVIGATION or OTHER.
+     */
+    const val LIGHT_CAR: String = "light-car"
+
+    const val KIND_MEDIA: String = "MEDIA"
+    const val KIND_NAVIGATION: String = "NAVIGATION"
+    const val KIND_OTHER: String = "OTHER"
 
     val ALLOWED_CAPABILITIES: Set<String> =
-        setOf(DETACHED_AUDIO, AUDIO_DASH, TOOL_MANAGER_PROVIDER, CLEARTEXT_HTTP, ALERTS)
+        setOf(DETACHED_AUDIO, AUDIO_DASH, TOOL_MANAGER_PROVIDER, CLEARTEXT_HTTP, ALERTS, LIGHT_CAR)
 
     /** media3 version the SDK is built against, generated from its catalog. */
     val MEDIA3_VERSION: String = LightSdkPlugin.readResourceLines("media3-version.txt").single()

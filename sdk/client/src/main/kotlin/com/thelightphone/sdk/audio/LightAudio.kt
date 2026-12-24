@@ -88,6 +88,49 @@ value class DefaultLightAudio(
     ): LightAudioVoice = LightAudioVoice(sealedActivity.activity, usage, sampleRate)
 }
 
+/**
+ * Audio factory for a headless component (a service or receiver) that has no
+ * [SealedLightActivity]. Used by tools exposing background features such as
+ * Light Car app services to obtain a detached player without an Activity.
+ */
+fun Context.lightAudio(): LightAudio = HeadlessLightAudio(applicationContext)
+
+private class HeadlessLightAudio(private val context: Context) : LightAudio {
+    override val capabilities: AudioCapabilities
+        get() = context.readAudioCapabilities()
+
+    override fun newPlayer(spec: LightPlayerSpec): LightAudioPlayer {
+        if (spec.playback == LightAudioPlayback.Attached) {
+            spec.cache?.let(mediaCacheStore::claim)
+            return LightAudioPlayer(context, spec)
+        }
+
+        context.requireDetachedAudioCapability()
+        admitDetachedPlayer(spec)
+        return try {
+            LightAudioPlayer(
+                context,
+                spec,
+                detachedSessionState::closeHandle,
+            )
+        } catch (error: Throwable) {
+            detachedSessionState.closeHandle()
+            throw error
+        }
+    }
+
+    override fun newRecorder(cfg: RecorderConfig): LightAudioRecorder =
+        LightAudioRecorder(context, cfg)
+
+    override fun newCapture(cfg: CaptureConfig): LightAudioCapture =
+        LightAudioCapture(cfg)
+
+    override fun newVoice(
+        usage: LightAudioUsage,
+        sampleRate: Int,
+    ): LightAudioVoice = LightAudioVoice(context, usage, sampleRate)
+}
+
 private fun Context.readAudioCapabilities(): AudioCapabilities {
     val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val sampleRate = audioManager

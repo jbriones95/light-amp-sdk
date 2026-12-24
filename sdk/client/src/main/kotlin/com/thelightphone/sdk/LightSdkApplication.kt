@@ -1,6 +1,7 @@
 package com.thelightphone.sdk
 
 import android.app.Application
+import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.room.Room
@@ -22,6 +23,10 @@ open class LightSdkApplication : Application() {
     companion object {
         private const val TAG = "LightSdkApplication"
 
+        /** Application context, set before [onCreate] finishes; for headless SDK helpers. */
+        lateinit var appContext: Context
+            private set
+
         private val _lightOSData = MutableStateFlow(LightServerData(null))
         val lightOsData: StateFlow<LightServerData> = _lightOSData.asStateFlow()
     }
@@ -30,6 +35,7 @@ open class LightSdkApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        appContext = applicationContext
         val serverPackage = readServerPackage()
         invokeEntryPoint()
         registerWithLightServer(serverPackage)
