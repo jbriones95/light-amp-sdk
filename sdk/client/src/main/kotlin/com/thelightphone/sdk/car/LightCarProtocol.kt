@@ -1,9 +1,22 @@
 package com.thelightphone.sdk.car
 
 /**
- * Light Car app protocol, version 1. Mirrors the contract in Light Car's SDK:
- * exported bound Service with [ACTION_APP], state via [MSG_STATE_REQUEST] and
- * [MSG_STATE_REPLY], commands via [MSG_COMMAND].
+ * Light Car app protocol, version 1.
+ *
+ * An installed Light tool appears on the projected screen by exporting a bound
+ * Service with the [ACTION_APP] intent filter and these meta-data values on
+ * the service:
+ *
+ * - [META_PROTOCOL] = `1`
+ * - [META_KIND] = [KIND_MEDIA], [KIND_NAVIGATION] or [KIND_OTHER]
+ *
+ * `onBind` returns an [android.os.Messenger]. Light Car sends
+ * [MSG_STATE_REQUEST] with a `replyTo` Messenger; the app answers with
+ * [MSG_STATE_REPLY] carrying the state extras below. Transport and app
+ * commands arrive as [MSG_COMMAND] with [KEY_COMMAND] in its data, again with
+ * `replyTo`, and the app answers with a fresh [MSG_STATE_REPLY].
+ *
+ * The string values are the on-wire contract and must stay stable.
  */
 object LightCarProtocol {
     const val ACTION_APP = "dev.jbrio.lightcar.action.APP"
@@ -46,3 +59,23 @@ object LightCarProtocol {
     const val CMD_PLAY_ITEM = "play_item"
     const val CMD_SHUFFLE = "shuffle"
 }
+
+/** State a Light Car protocol app returns for the projected screen. */
+data class LightCarAppState(
+    val ready: Boolean = false,
+    val status: String = "",
+    val title: String = "",
+    val subtitle: String = "",
+    val album: String = "",
+    val playing: Boolean = false,
+    val buffering: Boolean = false,
+    val hasQueue: Boolean = false,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val error: String = "",
+    val itemIds: List<String> = emptyList(),
+    val itemTitles: List<String> = emptyList(),
+    val itemSubtitles: List<String> = emptyList(),
+    val activeItem: Int = -1,
+    val shuffle: Boolean = false,
+)

@@ -10,26 +10,6 @@ import android.os.Message
 import android.os.Messenger
 import android.util.Log
 
-/** State a Light Car protocol app returns for the projected screen. */
-data class LightCarAppState(
-    val ready: Boolean = false,
-    val status: String = "",
-    val title: String = "",
-    val subtitle: String = "",
-    val album: String = "",
-    val playing: Boolean = false,
-    val buffering: Boolean = false,
-    val hasQueue: Boolean = false,
-    val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
-    val error: String = "",
-    val itemIds: List<String> = emptyList(),
-    val itemTitles: List<String> = emptyList(),
-    val itemSubtitles: List<String> = emptyList(),
-    val activeItem: Int = -1,
-    val shuffle: Boolean = false,
-)
-
 /** Implemented by a tool opting into the SDK's `light-car` capability. */
 interface LightCarAppHandler {
     /** The service was created in this process; bring up any background state. */
