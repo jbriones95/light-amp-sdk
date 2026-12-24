@@ -97,6 +97,24 @@ object ManifestGenerator {
             )
         )
 
+        val lightCarService = marginBlock(
+            if (LightToolPolicy.LIGHT_CAR !in metadata.capabilities) emptyList() else listOf(
+                """        <service""",
+                """            android:name="com.thelightphone.sdk.car.LightCarAppService"""",
+                """            android:exported="true">""",
+                """            <intent-filter>""",
+                """                <action android:name="dev.jbrio.lightcar.action.APP" />""",
+                """            </intent-filter>""",
+                """            <meta-data""",
+                """                android:name="dev.jbrio.lightcar.protocol"""",
+                """                android:value="1" />""",
+                """            <meta-data""",
+                """                android:name="dev.jbrio.lightcar.kind"""",
+                """                android:value="${xmlAttr(metadata.lightCarKind ?: LightToolPolicy.KIND_OTHER)}" />""",
+                """        </service>""",
+            )
+        )
+
         val cleartext = marginBlock(
             if (LightToolPolicy.CLEARTEXT_HTTP !in metadata.capabilities) emptyList() else listOf(
                 """        android:usesCleartextTraffic="true"""",
@@ -138,7 +156,7 @@ object ManifestGenerator {
             |            <meta-data
             |                android:name="com.thelightphone.sdk.SDK_VERSION"
             |                android:value="${'$'}{sdkVersion}" />
-            |        </receiver>$alertReceiver$detachedAudioService$toolManagerProvider
+            |        </receiver>$alertReceiver$detachedAudioService$toolManagerProvider$lightCarService
             |    </application>
             |    <queries>
             |        <intent>
